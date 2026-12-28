@@ -1,0 +1,42 @@
+# PHP and Node run in containers so the host needs nothing but Docker
+[tasks."php:image"]
+run = "docker build -q -t chunked-import-php lang/php/docker >/dev/null"
+
+[tasks.setup]
+description = "Install the Composer dependencies"
+depends = ["php:image"]
+run = "docker run --rm -u $(id -u):$(id -g) -v $PWD:/app chunked-import-php composer install"
+
+[tasks.composer]
+depends = ["php:image"]
+run = "docker run --rm -u $(id -u):$(id -g) -v $PWD:/app chunked-import-php composer"
+
+[tasks."test:js"]
+description = "Tests of the browser part"
+run = "docker run --rm -u $(id -u):$(id -g) -v $PWD:/app -w /app/lang/js node:24-alpine node --test"
+
+[tasks."test:php"]
+description = "PHP tests on SQLite"
+depends = ["php:image"]
+run = "docker run --rm -u $(id -u):$(id -g) -v $PWD:/app chunked-import-php vendor/bin/phpunit"
+
+[tasks."db:up"]
+description = "Start MySQL and PostgreSQL for the tests"
+run = "docker compose -f lang/php/docker/compose.yaml up -d --wait"
+
+[tasks."db:down"]
+run = "docker compose -f lang/php/docker/compose.yaml down"
+
+[tasks."test:mysql"]
+description = "Laravel tests on MySQL"
+depends = ["php:image", "db:up"]
+run = "docker run --rm -u $(id -u):$(id -g) -v $PWD:/app --network chunked-import-test_default -e CHUNKED_IMPORT_DB=mysql -e CHUNKED_IMPORT_DB_HOST=mysql -e CHUNKED_IMPORT_USER=root -e CHUNKED_IMPORT_PASSWORD=secret chunked-import-php vendor/bin/phpunit --testsuite laravel"
+
+[tasks."test:pgsql"]
+description = "Laravel tests on PostgreSQL"
+depends = ["php:image", "db:up"]
+run = "docker run --rm -u $(id -u):$(id -g) -v $PWD:/app --network chunked-import-test_default -e CHUNKED_IMPORT_DB=pgsql -e CHUNKED_IMPORT_DB_HOST=pgsql -e CHUNKED_IMPORT_USER=postgres -e CHUNKED_IMPORT_PASSWORD=secret chunked-import-php vendor/bin/phpunit --testsuite laravel"
+
+[tasks.test]
+description = "Tests of every language and database"
+depends = ["test:js", "test:php", "test:mysql", "test:pgsql"]

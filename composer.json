@@ -1,0 +1,58 @@
+{
+    "name": "otaqq/chunked-import",
+    "description": "Long imports without a queue worker: the browser drives one short request per chunk, with progress, resume, and no chunk saved twice.",
+    "keywords": [
+        "import",
+        "chunk",
+        "progress",
+        "resume",
+        "bulk import",
+        "csv import",
+        "timeout",
+        "shared hosting",
+        "laravel"
+    ],
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "otaqq"
+        }
+    ],
+    "require": {
+        "php": "^8.3"
+    },
+    "require-dev": {
+        "illuminate/cache": "^12.0|^13.0",
+        "illuminate/database": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0",
+        "illuminate/view": "^12.0|^13.0",
+        "orchestra/testbench": "^10.0|^11.0",
+        "phpunit/phpunit": "^11.5|^12.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Otaqq\\ChunkedImport\\": "lang/php/core/src/",
+            "Otaqq\\ChunkedImport\\Laravel\\": "lang/php/laravel/src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Otaqq\\ChunkedImport\\Tests\\": "lang/php/core/tests/",
+            "Otaqq\\ChunkedImport\\Laravel\\Tests\\": "lang/php/laravel/tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "suggest": {
+        "illuminate/support": "For the Laravel integration (^12.0|^13.0): progress kept in the cache table and a progress component"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Otaqq\\ChunkedImport\\Laravel\\ChunkedImportServiceProvider"
+            ]
+        }
+    }
+}

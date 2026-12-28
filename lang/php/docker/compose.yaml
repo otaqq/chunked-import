@@ -1,0 +1,21 @@
+# Databases for the tests (mise run test:mysql, test:pgsql)
+name: chunked-import-test
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: chunked_import
+      MYSQL_ROOT_PASSWORD: secret
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-psecret"]
+      interval: 2s
+      retries: 60
+  pgsql:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: chunked_import
+      POSTGRES_PASSWORD: secret
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 60

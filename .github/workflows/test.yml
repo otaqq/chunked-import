@@ -1,0 +1,67 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  js:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test
+        working-directory: lang/js
+
+  php:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.3', '8.4', '8.5']
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: chunked_import
+          MYSQL_ROOT_PASSWORD: secret
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -psecret" --health-interval 2s --health-retries 60
+      pgsql:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: chunked_import
+          POSTGRES_PASSWORD: secret
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_mysql, pdo_pgsql, pdo_sqlite
+          coverage: none
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - name: SQLite
+        run: vendor/bin/phpunit
+      - name: MySQL
+        run: vendor/bin/phpunit --testsuite laravel
+        env:
+          CHUNKED_IMPORT_DB: mysql
+          CHUNKED_IMPORT_USER: root
+          CHUNKED_IMPORT_PASSWORD: secret
+      - name: PostgreSQL
+        run: vendor/bin/phpunit --testsuite laravel
+        env:
+          CHUNKED_IMPORT_DB: pgsql
+          CHUNKED_IMPORT_USER: postgres
+          CHUNKED_IMPORT_PASSWORD: secret
